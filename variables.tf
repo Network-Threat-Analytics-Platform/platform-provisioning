@@ -1,4 +1,4 @@
-# ===== 공통 =====
+# ===== 공통 ======
 
 variable "project_name" {
   description = "프로젝트 이름 (리소스 태그에 사용)"
