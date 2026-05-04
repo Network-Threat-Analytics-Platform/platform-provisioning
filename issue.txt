@@ -1,0 +1,15 @@
+1. spark ->s3 -> sql -> airflow 실시간 보류(sqs 주석처리) instead 배치 프로세스
+2. namespace.tf 제거 - 네임스페이스는 쿠버네티스에서 생성하도록 변경(tf destory 시 잘안지워지는 에러)
+
+# NodeClaim 삭제 시도(카펜터 리소스 메뉴얼 정리)
+1.kubectl delete nodepool airflow-worker
+
+2.kubectl patch nodeclaim airflow-worker-4bhzt --type merge -p '{"metadata":{"finalizers":[]}}'
+  kubectl patch nodeclaim airflow-worker-6vnk7 --type merge -p '{"metadata":{"finalizers":[]}}'
+
+4. 노드도 남아 있으면 직접 삭제
+
+kubectl delete node ip-10-0-3-143.ap-northeast-2.compute.internal
+kubectl delete node ip-10-0-3-57.ap-northeast-2.compute.internal
+
+5. 테라폼 프로비저닝시 헬름배포 리소스는 주석처리하고 프로비저닝후 수동으로 헬름배포 진행
