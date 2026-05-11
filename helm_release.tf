@@ -147,12 +147,6 @@ resource "kubernetes_namespace" "neo4j" {
   }
 }
 
-# resource "kubernetes_namespace" "karpenter" {
-#   metadata {
-#     name = "karpenter"
-#   }
-# }
-
 resource "helm_release" "karpenter" {
   name             = "karpenter"
   namespace        = "karpenter"
