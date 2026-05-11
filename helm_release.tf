@@ -47,69 +47,69 @@ resource "helm_release" "aws_load_balancer_controller" {
   ]
 }
 
-resource "helm_release" "cluster_autoscaler" {
-  name       = "cluster-autoscaler"
-  repository = "https://kubernetes.github.io/autoscaler"
-  chart      = "cluster-autoscaler"
-  namespace  = "kube-system"
+# resource "helm_release" "cluster_autoscaler" {
+#   name       = "cluster-autoscaler"
+#   repository = "https://kubernetes.github.io/autoscaler"
+#   chart      = "cluster-autoscaler"
+#   namespace  = "kube-system"
 
-  # 클러스터 버전에 맞는 CA 버전으로 맞추는 것이 안전
-  # 예시는 직접 확인 후 조정
-  # version = "9.xx.x"
+#   # 클러스터 버전에 맞는 CA 버전으로 맞추는 것이 안전
+#   # 예시는 직접 확인 후 조정
+#   # version = "9.xx.x"
 
-  depends_on = [
-    module.eks,
-    module.cluster_autoscaler_irsa
-  ]
+#   depends_on = [
+#     module.eks,
+#     module.cluster_autoscaler_irsa
+#   ]
 
-  set = [
-    {
-      name  = "autoDiscovery.clusterName"
-      value = module.eks.cluster_name
-    },
+#   set = [
+#     {
+#       name  = "autoDiscovery.clusterName"
+#       value = module.eks.cluster_name
+#     },
 
-    {
-      name  = "awsRegion"
-      value = var.region
-    },
+#     {
+#       name  = "awsRegion"
+#       value = var.region
+#     },
 
-    {
-      name  = "cloudProvider"
-      value = "aws"
-    },
+#     {
+#       name  = "cloudProvider"
+#       value = "aws"
+#     },
 
-    {
-      name  = "rbac.serviceAccount.create"
-      value = "true"
-    },
+#     {
+#       name  = "rbac.serviceAccount.create"
+#       value = "true"
+#     },
 
-    {
-      name  = "rbac.serviceAccount.name"
-      value = "cluster-autoscaler"
-    },
+#     {
+#       name  = "rbac.serviceAccount.name"
+#       value = "cluster-autoscaler"
+#     },
 
-    {
-      name  = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
-      value = module.cluster_autoscaler_irsa.iam_role_arn
-    },
+#     {
+#       name  = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+#       value = module.cluster_autoscaler_irsa.iam_role_arn
+#     },
 
-    {
-      name  = "extraArgs.balance-similar-node-groups"
-      value = "true"
-    },
+#     {
+#       name  = "extraArgs.balance-similar-node-groups"
+#       value = "true"
+#     },
 
-    {
-      name  = "extraArgs.skip-nodes-with-local-storage"
-      value = "false"
-    },
+#     {
+#       name  = "extraArgs.skip-nodes-with-local-storage"
+#       value = "false"
+#     },
 
-    {
-      name  = "extraArgs.expander"
-      value = "least-waste"
-    }
+#     {
+#       name  = "extraArgs.expander"
+#       value = "least-waste"
+#     }
 
-  ]
-}
+#   ]
+# }
 
 resource "kubernetes_namespace" "spark_apps" {
   metadata {
@@ -117,11 +117,41 @@ resource "kubernetes_namespace" "spark_apps" {
   }
 }
 
-resource "kubernetes_namespace" "karpenter" {
+resource "kubernetes_namespace" "spark_operator" {
   metadata {
-    name = "karpenter"
+    name = "spark-operator"
   }
 }
+
+resource "kubernetes_namespace" "airflow" {
+  metadata {
+    name = "airflow"
+  }
+}
+
+resource "kubernetes_namespace" "kafka" {
+  metadata {
+    name = "kafka"
+  }
+}
+
+resource "kubernetes_namespace" "monitoring" {
+  metadata {
+    name = "monitoring"
+  }
+}
+
+resource "kubernetes_namespace" "neo4j" {
+  metadata {
+    name = "neo4j"
+  }
+}
+
+# resource "kubernetes_namespace" "karpenter" {
+#   metadata {
+#     name = "karpenter"
+#   }
+# }
 
 resource "helm_release" "karpenter" {
   name             = "karpenter"

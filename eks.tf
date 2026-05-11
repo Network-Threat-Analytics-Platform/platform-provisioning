@@ -48,13 +48,17 @@ module "eks" {
     # --- Airflow 노드 그룹 (현재 비활성 - 비용 절감) ---
     # Airflow 스케줄러, 웹서버 등이 배치될 노드 그룹
     # nodeSelector의 role=airflow 라벨로 Helm 차트에서 해당 노드를 타겟팅
+    # AL2023_x86_64_STANDARD → 있음, 일반 x86_64 노드용
+    # AL2023_ARM_64_STANDARD → 있음, ARM/Graviton 노드용
+    # AL2023_x86_64_NVIDIA → GPU 노드용
+    # AL2023_x86_64_NEURON → Inferentia/Trainium 계열용(AI 추론 가속)
 
     airflow-core = {
       name           = "airflow-core"
-      capacity_type  = "ON_DEMAND"              # 비
-      instance_types = ["t3.medium"]            # vCPU 2 / 메모리 8GiB
-      ami_type       = "AL2023_x86_64_STANDARD" # Amazon Linux 2023 AMI
-      min_size       = 3                        # 3개 AZ에 각 1대씩 고가용성 보장
+      capacity_type  = "ON_DEMAND"
+      instance_types = ["t3.medium"]
+      ami_type       = "AL2023_x86_64_STANDARD"
+      min_size       = 3 # 3개 AZ에 각 1대씩 고가용성 보장
       max_size       = 4
       desired_size   = 3
       subnet_ids     = module.vpc.private_subnets
@@ -78,9 +82,9 @@ module "eks" {
     airflow-worker = {
       name           = "airflow-worker"
       capacity_type  = "SPOT"                   # 비용 절감을 위한 스팟 인스턴스
-      instance_types = ["t3.large"]             # vCPU 2 / 메모리 4GiB
+      instance_types = ["t3.large"]             # vCPU 2 / Memory 8GiB
       ami_type       = "AL2023_x86_64_STANDARD" # Amazon Linux 2023 AMI
-      min_size       = 1                        # 3개 AZ에 각 1대씩 고가용성 보장
+      min_size       = 1
       max_size       = 5
       desired_size   = 1
       subnet_ids     = module.vpc.private_subnets
@@ -102,7 +106,7 @@ module "eks" {
     kube-system = {
       name           = "kube-system"
       capacity_type  = "SPOT"
-      instance_types = ["t3.small"]
+      instance_types = ["t3.small"] # vCPU 2 / Memory 2GiB
       desired_size   = 2
       subnet_ids     = module.vpc.private_subnets
       labels = {
@@ -150,7 +154,7 @@ module "eks" {
       ami_type       = "AL2023_x86_64_STANDARD" # Amazon Linux 2023 AMI
 
       min_size     = 2
-      max_size     = 2
+      max_size     = 3
       desired_size = 2
 
       subnet_ids = module.vpc.private_subnets # 프라이빗 서브넷에 배치
@@ -192,26 +196,54 @@ module "eks" {
     #   }
     # }
 
-    neo4j = {
-      name           = "neo4j"
+    # neo4j = {
+    #   name           = "neo4j"
+    #   capacity_type  = "ON_DEMAND"
+    #   instance_types = ["t3.medium"]            # m7i.large = 범용EC2 인스턴스 스펙 2 vCPU / 8 GiB 메모리
+    #   ami_type       = "AL2023_x86_64_STANDARD" # Amazon Linux 2023 AMI
+
+    #   min_size     = 1
+    #   max_size     = 2
+    #   desired_size = 1 # 평상시 1대 유지
+
+    #   # subnet_ids = module.vpc.private_subnets # 프라이빗 서브넷에 배치
+
+    #   # 2a에 있는 private subnet만 지정
+    #   subnet_ids = [
+    #     module.vpc.private_subnets[0]
+    #   ]
+
+    #   labels = {
+    #     dedicated  = "neo4j" # 데이터 처리 전용 노드 식별
+    #     node-class = "ec2"   # EC2 기반 노드 식별
+    #   }
+
+    #   # Taint: 데이터 처리 워크로드만 이 노드에 스케줄링되도록 격리
+    #   # 해당 toleration이 없는 Pod은 이 노드에 배치 불가
+    #   taints = {
+    #     dedicated = {
+    #       key    = "dedicated"
+    #       value  = "neo4j"
+    #       effect = "NO_SCHEDULE" # toleration 없는 Pod 스케줄링 차단
+    #     }
+    #   }
+    # }
+
+    argocd = {
+      name           = "argocd"
       capacity_type  = "ON_DEMAND"
-      instance_types = ["t3.medium"]            # m7i.large = 범용EC2 인스턴스 스펙 2 vCPU / 8 GiB 메모리
-      ami_type       = "AL2023_x86_64_STANDARD" # Amazon Linux 2023 AMI
+      instance_types = ["t3.medium"] #2 vCPU, 4.0 GiB 메모리
+      ami_type       = "AL2023_x86_64_STANDARD"
 
       min_size     = 1
       max_size     = 2
-      desired_size = 1 # 평상시 1대 유지
+      desired_size = 1
 
-      # subnet_ids = module.vpc.private_subnets # 프라이빗 서브넷에 배치
-
-      # 2a에 있는 private subnet만 지정
-      subnet_ids = [
-        module.vpc.private_subnets[0]
-      ]
+      subnet_ids = module.vpc.private_subnets # 프라이빗 서브넷에 배치
 
       labels = {
-        dedicated  = "neo4j" # 데이터 처리 전용 노드 식별
-        node-class = "ec2"   # EC2 기반 노드 식별
+        dedicated  = "argocd" # 데이터 처리 전용 노드 식별
+        node-class = "ec2"    # EC2 기반 노드 식별
       }
 
       # Taint: 데이터 처리 워크로드만 이 노드에 스케줄링되도록 격리
@@ -219,7 +251,7 @@ module "eks" {
       taints = {
         dedicated = {
           key    = "dedicated"
-          value  = "neo4j"
+          value  = "argocd"
           effect = "NO_SCHEDULE" # toleration 없는 Pod 스케줄링 차단
         }
       }
