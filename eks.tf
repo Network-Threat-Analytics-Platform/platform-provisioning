@@ -45,8 +45,6 @@ module "eks" {
   # 각 노드 그룹은 특정 워크로드 전용으로 분리하여 리소스 격리 & 비용 최적화
   eks_managed_node_groups = {
 
-    # --- Airflow 노드 그룹 (현재 비활성 - 비용 절감) ---
-    # Airflow 스케줄러, 웹서버 등이 배치될 노드 그룹
     # nodeSelector의 role=airflow 라벨로 Helm 차트에서 해당 노드를 타겟팅
     # AL2023_x86_64_STANDARD → 있음, 일반 x86_64 노드용
     # AL2023_ARM_64_STANDARD → 있음, ARM/Graviton 노드용
